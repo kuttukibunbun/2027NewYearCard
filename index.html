@@ -4,17 +4,52 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>サンプルウェブサイト</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: sans-serif;
+            user-select: none; /* 長押し時の文字選択を防止 */
+            -webkit-user-select: none;
+        }
+
+        header {
+            background-color: #2563eb;
+            color: #ffffff;
+            padding: 20px 16px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        main {
+            padding: 16px;
+        }
+
+        /* 同時押し対象のエリア（例として「概要」セクションを指定） */
+        #secret-area {
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        footer {
+            padding: 16px;
+            background-color: #f3f4f6;
+        }
+    </style>
 </head>
 <body>
 
     <!-- ヘッダーエリア -->
-    <header>
+    <header id="secret-header">
         <h1>私のWebサイトへようこそ</h1>
     </header>
 
     <!-- メインコンテンツ -->
     <main>
-        <section>
+        <!-- ここ（概要セクション）とヘッダーを同時押しすると遷移 -->
+        <section id="secret-area">
             <h2>概要</h2>
             <p>これはHTMLの基本構造を示したサンプルコードです。Webページの文章や画像はここに配置します。</p>
         </section>
@@ -33,6 +68,43 @@
     <footer>
         <p>&copy; 2026 サンプル WebSite</p>
     </footer>
+
+    <script>
+        const headerEl = document.getElementById('secret-header');
+        const bodyTargetEl = document.getElementById('secret-area');
+
+        // 現在押されているポインター（指など）のIDを管理
+        const headerPointers = new Set();
+        const bodyPointers = new Set();
+
+        function checkSimultaneousPress() {
+            // 両方のエリアが同時に押されていたら遷移
+            if (headerPointers.size > 0 && bodyPointers.size > 0) {
+                window.location.href = '2027NewYear.html';
+            }
+        }
+
+        // ヘッダー側の押下検知
+        headerEl.addEventListener('pointerdown', (e) => {
+            headerPointers.add(e.pointerId);
+            checkSimultaneousPress();
+        });
+
+        // body側（概要セクション）の押下検知
+        bodyTargetEl.addEventListener('pointerdown', (e) => {
+            bodyPointers.add(e.pointerId);
+            checkSimultaneousPress();
+        });
+
+        // 指を離した・キャンセルされたら解除
+        function removePointer(e) {
+            headerPointers.delete(e.pointerId);
+            bodyPointers.delete(e.pointerId);
+        }
+
+        window.addEventListener('pointerup', removePointer);
+        window.addEventListener('pointercancel', removePointer);
+    </script>
 
 </body>
 </html>
