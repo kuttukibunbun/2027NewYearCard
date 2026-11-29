@@ -8,29 +8,55 @@
         body {
             margin: 0;
             font-family: sans-serif;
-            user-select: none; /* 長押し時の文字選択を防止 */
+            user-select: none;
             -webkit-user-select: none;
         }
 
         header {
-            background-color: #2563eb;
-            color: #ffffff;
-            padding: 20px 16px;
+            position: relative;
+            width: 100%;
+            height: 85px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333333;
+            background-color: #ffffff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            touch-action: manipulation;
         }
 
-        header h1 {
-            margin: 0;
-            font-size: 1.5rem;
+        header img.banner-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 72%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* 縦横の判定エリアを確認するための枠 */
+        #sheep-hitbox-debug {
+            display: none;
+            position: absolute;
+            background-color: rgba(255, 0, 0, 0.28);
+            border: 2px solid red;
+            box-sizing: border-box;
+            z-index: 2;
+            pointer-events: none;
         }
 
         main {
             padding: 16px;
         }
 
-        /* 同時押し対象のエリア（例として「概要」セクションを指定） */
-        #secret-area {
-            padding: 12px;
+        #summary-section {
+            padding: 8px;
             border-radius: 8px;
+            touch-action: manipulation;
         }
 
         footer {
@@ -42,14 +68,15 @@
 <body>
 
     <!-- ヘッダーエリア -->
-    <header id="secret-header">
-        <h1>私のWebサイトへようこそ</h1>
+    <header id="header-area">
+        <img src="eto.jpg" alt="干支のイラスト" class="banner-image">
+        <div id="sheep-hitbox-debug"></div>
     </header>
 
     <!-- メインコンテンツ -->
     <main>
-        <!-- ここ（概要セクション）とヘッダーを同時押しすると遷移 -->
-        <section id="secret-area">
+        <!-- 羊のエリアと同時タップする対象（「概要」セクション） -->
+        <section id="summary-section">
             <h2>概要</h2>
             <p>これはHTMLの基本構造を示したサンプルコードです。Webページの文章や画像はここに配置します。</p>
         </section>
@@ -70,40 +97,79 @@
     </footer>
 
     <script>
-        const headerEl = document.getElementById('secret-header');
-        const bodyTargetEl = document.getElementById('secret-area');
+        const headerEl = document.getElementById('header-area');
+        const summaryEl = document.getElementById('summary-section');
+        const debugBox = document.getElementById('sheep-hitbox-debug');
 
-        // 現在押されているポインター（指など）のIDを管理
-        const headerPointers = new Set();
-        const bodyPointers = new Set();
+        // 位置確認したいときは true、本番では false にしてください
+        const DEBUG_SHOW_ZONE = true;
 
-        function checkSimultaneousPress() {
-            // 両方のエリアが同時に押されていたら遷移
-            if (headerPointers.size > 0 && bodyPointers.size > 0) {
+        // ヘッダー表示幅に対する羊の横位置（左端 0.0 〜 右端 1.0）
+        const SHEEP_X_MIN = 0.62;
+        const SHEEP_X_MAX = 0.68;
+
+        // ヘッダー表示高に対する羊の縦位置（上端 0.0 〜 下端 1.0）
+        const SHEEP_Y_MIN = 0.4;
+        const SHEEP_Y_MAX = 0.95;
+
+        const sheepPointers = new Set();
+        const summaryPointers = new Set();
+
+        function updateDebugBox() {
+            if (!DEBUG_SHOW_ZONE) {
+                debugBox.style.display = 'none';
+                return;
+            }
+            debugBox.style.display = 'block';
+            debugBox.style.left = (SHEEP_X_MIN * 100) + '%';
+            debugBox.style.width = ((SHEEP_X_MAX - SHEEP_X_MIN) * 100) + '%';
+            debugBox.style.top = (SHEEP_Y_MIN * 100) + '%';
+            debugBox.style.height = ((SHEEP_Y_MAX - SHEEP_Y_MIN) * 100) + '%';
+        }
+
+        function isInsideSheepZone(clientX, clientY) {
+            const rect = headerEl.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return false;
+
+            const ratioX = (clientX - rect.left) / rect.width;
+            const ratioY = (clientY - rect.top) / rect.height;
+
+            const inX = ratioX >= SHEEP_X_MIN && ratioX <= SHEEP_X_MAX;
+            const inY = ratioY >= SHEEP_Y_MIN && ratioY <= SHEEP_Y_MAX;
+            return inX && inY;
+        }
+
+        function checkSimultaneousTap() {
+            if (sheepPointers.size > 0 && summaryPointers.size > 0) {
                 window.location.href = '2027NewYear.html';
             }
         }
 
-        // ヘッダー側の押下検知
+        updateDebugBox();
+        window.addEventListener('resize', updateDebugBox);
+
+        // 羊エリアの押下検知
         headerEl.addEventListener('pointerdown', (e) => {
-            headerPointers.add(e.pointerId);
-            checkSimultaneousPress();
+            if (isInsideSheepZone(e.clientX, e.clientY)) {
+                sheepPointers.add(e.pointerId);
+                checkSimultaneousTap();
+            }
         });
 
-        // body側（概要セクション）の押下検知
-        bodyTargetEl.addEventListener('pointerdown', (e) => {
-            bodyPointers.add(e.pointerId);
-            checkSimultaneousPress();
+        // 「概要」セクションの押下検知
+        summaryEl.addEventListener('pointerdown', (e) => {
+            summaryPointers.add(e.pointerId);
+            checkSimultaneousTap();
         });
 
-        // 指を離した・キャンセルされたら解除
-        function removePointer(e) {
-            headerPointers.delete(e.pointerId);
-            bodyPointers.delete(e.pointerId);
+        // 指を離した・キャンセルされたときの解除
+        function releasePointer(e) {
+            sheepPointers.delete(e.pointerId);
+            summaryPointers.delete(e.pointerId);
         }
 
-        window.addEventListener('pointerup', removePointer);
-        window.addEventListener('pointercancel', removePointer);
+        window.addEventListener('pointerup', releasePointer);
+        window.addEventListener('pointercancel', releasePointer);
     </script>
 
 </body>
