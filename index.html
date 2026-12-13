@@ -59,6 +59,52 @@
             touch-action: manipulation;
         }
 
+        /* 謎画像を同じサイズで順番に表示するエリア */
+        .riddle-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin: 16px 0;
+        }
+
+        .riddle-card {
+            position: relative;
+            width: 100%;
+            height: 220px;
+            border: 1.5px solid #222222;
+            border-radius: 8px;
+            background-color: #ffffff;
+            box-sizing: border-box;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #riddle1-card {
+            touch-action: manipulation;
+        }
+
+        .riddle-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            pointer-events: none;
+        }
+
+        /* 「未」の判定エリアを確認するための枠 */
+        #mi-hitbox-debug {
+            display: none;
+            position: absolute;
+            background-color: rgba(0, 120, 255, 0.25);
+            border: 2px solid #0078ff;
+            box-sizing: border-box;
+            z-index: 2;
+            pointer-events: none;
+        }
+
         footer {
             padding: 16px;
             background-color: #f3f4f6;
@@ -75,19 +121,27 @@
 
     <!-- メインコンテンツ -->
     <main>
-        <!-- 羊のエリアと同時タップする対象（「概要」セクション） -->
+        <!-- タイトル表示エリア -->
         <section id="summary-section">
-            <h2>概要</h2>
-            <p>これはHTMLの基本構造を示したサンプルコードです。Webページの文章や画像はここに配置します。</p>
+            <h2>
+                <div class="riddle-card">
+                    <img src="title.png" alt="タイトル">
+                </div>
+            </h2>
         </section>
 
-        <section>
-            <h2>よく使う要素の例</h2>
-            <ul>
-                <li>リスト項目 1</li>
-                <li>リスト項目 2</li>
-            </ul>
-            <p>詳細はこちらの<a href="https://example.com" target="_blank" rel="noopener noreferrer">参考リンク</a>をご覧ください。</p>
+        <!-- 謎画像エリア（謎1 → 謎2 → 謎3） -->
+        <section class="riddle-list" aria-label="謎解き画像一覧">
+            <div class="riddle-card" id="riddle1-card">
+                <img src="謎1.png" alt="謎1">
+                <div id="mi-hitbox-debug"></div>
+            </div>
+            <div class="riddle-card">
+                <img src="謎2.png" alt="謎2">
+            </div>
+            <div class="riddle-card">
+                <img src="謎3.png" alt="謎3">
+            </div>
         </section>
     </main>
 
@@ -98,11 +152,13 @@
 
     <script>
         const headerEl = document.getElementById('header-area');
-        const summaryEl = document.getElementById('summary-section');
-        const debugBox = document.getElementById('sheep-hitbox-debug');
+        const riddle1CardEl = document.getElementById('riddle1-card');
+        const sheepDebugBox = document.getElementById('sheep-hitbox-debug');
+        const miDebugBox = document.getElementById('mi-hitbox-debug');
 
         // 位置確認したいときは true、本番では false にしてください
-        const DEBUG_SHOW_ZONE = true;
+        const DEBUG_SHOW_SHEEP_ZONE = true;
+        const DEBUG_SHOW_MI_ZONE = true;
 
         // ヘッダー表示幅に対する羊の横位置（左端 0.0 〜 右端 1.0）
         const SHEEP_X_MIN = 0.62;
@@ -112,41 +168,70 @@
         const SHEEP_Y_MIN = 0.4;
         const SHEEP_Y_MAX = 0.95;
 
-        const sheepPointers = new Set();
-        const summaryPointers = new Set();
+        // 謎1カード（.riddle-card）表示域に対する「未」の相対位置（0.0 〜 1.0）
+        // 謎1.png の中央やや下にある「未」に合わせています。必要に応じて微調整してください。
+        const MI_X_MIN = 0.63;
+        const MI_X_MAX = 0.74;
+        const MI_Y_MIN = 0.10;
+        const MI_Y_MAX = 0.24;
 
-        function updateDebugBox() {
-            if (!DEBUG_SHOW_ZONE) {
-                debugBox.style.display = 'none';
-                return;
+        const sheepPointers = new Set();
+        const miPointers = new Set();
+
+        function updateDebugBoxes() {
+            if (!DEBUG_SHOW_SHEEP_ZONE) {
+                sheepDebugBox.style.display = 'none';
+            } else {
+                sheepDebugBox.style.display = 'block';
+                sheepDebugBox.style.left = (SHEEP_X_MIN * 100) + '%';
+                sheepDebugBox.style.width = ((SHEEP_X_MAX - SHEEP_X_MIN) * 100) + '%';
+                sheepDebugBox.style.top = (SHEEP_Y_MIN * 100) + '%';
+                sheepDebugBox.style.height = ((SHEEP_Y_MAX - SHEEP_Y_MIN) * 100) + '%';
             }
-            debugBox.style.display = 'block';
-            debugBox.style.left = (SHEEP_X_MIN * 100) + '%';
-            debugBox.style.width = ((SHEEP_X_MAX - SHEEP_X_MIN) * 100) + '%';
-            debugBox.style.top = (SHEEP_Y_MIN * 100) + '%';
-            debugBox.style.height = ((SHEEP_Y_MAX - SHEEP_Y_MIN) * 100) + '%';
+
+            if (!DEBUG_SHOW_MI_ZONE) {
+                miDebugBox.style.display = 'none';
+            } else {
+                miDebugBox.style.display = 'block';
+                miDebugBox.style.left = (MI_X_MIN * 100) + '%';
+                miDebugBox.style.width = ((MI_X_MAX - MI_X_MIN) * 100) + '%';
+                miDebugBox.style.top = (MI_Y_MIN * 100) + '%';
+                miDebugBox.style.height = ((MI_Y_MAX - MI_Y_MIN) * 100) + '%';
+            }
         }
 
-        function isInsideSheepZone(clientX, clientY) {
-            const rect = headerEl.getBoundingClientRect();
+        function isInsideZone(el, clientX, clientY, xMin, xMax, yMin, yMax) {
+            const rect = el.getBoundingClientRect();
             if (rect.width <= 0 || rect.height <= 0) return false;
 
             const ratioX = (clientX - rect.left) / rect.width;
             const ratioY = (clientY - rect.top) / rect.height;
 
-            const inX = ratioX >= SHEEP_X_MIN && ratioX <= SHEEP_X_MAX;
-            const inY = ratioY >= SHEEP_Y_MIN && ratioY <= SHEEP_Y_MAX;
-            return inX && inY;
+            return ratioX >= xMin && ratioX <= xMax && ratioY >= yMin && ratioY <= yMax;
+        }
+
+        function isInsideSheepZone(clientX, clientY) {
+            return isInsideZone(
+                headerEl, clientX, clientY,
+                SHEEP_X_MIN, SHEEP_X_MAX, SHEEP_Y_MIN, SHEEP_Y_MAX
+            );
+        }
+
+        function isInsideMiZone(clientX, clientY) {
+            return isInsideZone(
+                riddle1CardEl, clientX, clientY,
+                MI_X_MIN, MI_X_MAX, MI_Y_MIN, MI_Y_MAX
+            );
         }
 
         function checkSimultaneousTap() {
-            if (sheepPointers.size > 0 && summaryPointers.size > 0) {
+            if (sheepPointers.size > 0 && miPointers.size > 0) {
                 window.location.href = '2027NewYear.html';
             }
         }
 
-        updateDebugBox();
-        window.addEventListener('resize', updateDebugBox);
+        updateDebugBoxes();
+        window.addEventListener('resize', updateDebugBoxes);
 
         // 羊エリアの押下検知
         headerEl.addEventListener('pointerdown', (e) => {
@@ -156,16 +241,18 @@
             }
         });
 
-        // 「概要」セクションの押下検知
-        summaryEl.addEventListener('pointerdown', (e) => {
-            summaryPointers.add(e.pointerId);
-            checkSimultaneousTap();
+        // 「未」エリアの押下検知
+        riddle1CardEl.addEventListener('pointerdown', (e) => {
+            if (isInsideMiZone(e.clientX, e.clientY)) {
+                miPointers.add(e.pointerId);
+                checkSimultaneousTap();
+            }
         });
 
         // 指を離した・キャンセルされたときの解除
         function releasePointer(e) {
             sheepPointers.delete(e.pointerId);
-            summaryPointers.delete(e.pointerId);
+            miPointers.delete(e.pointerId);
         }
 
         window.addEventListener('pointerup', releasePointer);
