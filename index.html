@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>サンプルウェブサイト</title>
+    <title>2027NewYearCard</title>
     <style>
         body {
             margin: 0;
@@ -156,9 +156,12 @@
         const sheepDebugBox = document.getElementById('sheep-hitbox-debug');
         const miDebugBox = document.getElementById('mi-hitbox-debug');
 
-        // 位置確認したいときは true、本番では false にしてください
-        const DEBUG_SHOW_SHEEP_ZONE = true;
-        const DEBUG_SHOW_MI_ZONE = true;
+        // 判定エリアの色付き枠を表示したいときは true、消したいときは false にしてください
+        const DEBUG_SHOW_HITBOXES = false;
+
+        // 個別にON/OFFしたい場合もここを変更できます
+        const DEBUG_SHOW_SHEEP_ZONE = DEBUG_SHOW_HITBOXES;
+        const DEBUG_SHOW_MI_ZONE = DEBUG_SHOW_HITBOXES;
 
         // ヘッダー表示幅に対する羊の横位置（左端 0.0 〜 右端 1.0）
         const SHEEP_X_MIN = 0.62;
@@ -169,7 +172,7 @@
         const SHEEP_Y_MAX = 0.95;
 
         // 謎1カード（.riddle-card）表示域に対する「未」の相対位置（0.0 〜 1.0）
-        // 謎1.png の中央やや下にある「未」に合わせています。必要に応じて微調整してください。
+        // 謎1.png の「未」に合わせています。必要に応じて微調整してください。
         const MI_X_MIN = 0.63;
         const MI_X_MAX = 0.74;
         const MI_Y_MIN = 0.10;
